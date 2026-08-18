@@ -8,6 +8,7 @@ use IO::Socket;
 use LWP::Simple;
 use File::Temp;
 use Config;
+use POSIX ();
 use Cwd;
 use File::Temp qw(tempdir);
 use File::Path qw(make_path);
@@ -200,6 +201,9 @@ sub get_available_path {
 
 sub platform_url {
   if ($^O =~ "darwin") {
+    if ((POSIX::uname())[4] =~ /arm64|aarch64/) {
+      return "http://s3.amazonaws.com/browserStack/browserstack-local/BrowserStackLocal-darwin-arm64";
+    }
     return "http://s3.amazonaws.com/browserStack/browserstack-local/BrowserStackLocal-darwin-x64";
   }
   elsif ($^O =~ /^Win/) {
