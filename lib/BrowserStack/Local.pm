@@ -222,7 +222,21 @@ sub platform_url {
 sub download_binary {
   my ($self) = @_;
   my $url = $self->platform_url();
-  getstore($url, $self->{binary_path});
+  my $status = getstore($url, $self->{binary_path});
+  # If the arm64 binary is not published to the legacy bucket yet, fall back
+  # to the x64 binary, which still works on Apple Silicon via Rosetta 2 —
+  # releasing must not turn a working download into a 404.
+  if (!is_success($status) && $url =~ /-darwin-arm64$/) {
+    $url =~ s/-darwin-arm64$/-darwin-x64/;
+    $status = getstore($url, $self->{binary_path});
+  }
+  if (!is_success($status)) {
+    # don't leave the HTTP error body behind as an "installed" binary — it
+    # would satisfy the -x check in get_binary_path on every later run and
+    # stick until the user deletes it by hand
+    unlink $self->{binary_path};
+    die "Failed to download BrowserStackLocal binary (HTTP $status) from $url\n";
+  }
   chmod 0777, $self->{binary_path};
 }
 
